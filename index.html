@@ -56,6 +56,9 @@ p{margin:0}
 .items li{display:flex;justify-content:space-between;gap:12px}
 .items li>span{min-width:0}
 .items li>span+span{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
+.recipe{border:0;background:none;border-radius:0}
+.recipe summary{padding:0;color:var(--accent);font-weight:500;font-size:14px}
+.recipe p{margin-top:6px;font-size:14px;color:var(--muted)}
 .meta{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .glasses{display:flex;flex-wrap:wrap;gap:6px}
 .glass{width:36px;height:42px;border:2px solid var(--line);border-radius:4px 4px 10px 10px;font-size:12px;color:var(--muted)}
@@ -110,42 +113,92 @@ textarea{width:100%;min-height:150px;padding:10px;border:1px solid var(--line);b
 <div id="toast" role="status" hidden></div>
 
 <script id="menu-data">
-const NAMES={lentil:'Чечевица готовая',buckwheat:'Гречка готовая',chicken:'Куриное филе готовое',turkey:'Бедро индейки готовое',pollock:'Минтай готовый',
-  broccoli:'Брокколи готовая',cauli:'Цветная капуста готовая',beans:'Стручковая фасоль готовая',mix:'Овощная смесь готовая',
-  oats:'Овсяные хлопья, сухие',flax:'Лён молотый',strawberry:'Клубника',walnut:'Грецкие орехи',cottage:'Творог 2 %',cherry:'Вишня',skir:'Скир 1,5 %',greek:'Греческий йогурт 2 %',apple:'Яблоко',seeds:'Тыквенные семечки',isolate:'Изолят на воде'};
 const CK={
   lentil:{n:'Красная чечевица',y:2.8,state:'сухой',store:3,water:2,how:'Без замачивания. Залейте водой, варите 15 минут.'},
-  buckwheat:{n:'Гречка',y:2.7,state:'сухой',store:3,water:2,how:'Закипятите и держите 15 минут на малом огне.'},
-  chicken:{n:'Куриное филе',y:.72,state:'сырого',store:3,how:'Рукав или фольга, специи без соли, духовка 180 °C, 35–40 минут.'},
-  turkey:{n:'Бедро индейки',y:.72,state:'сырого',store:3,how:'Рукав или фольга, специи без соли, духовка 180 °C, 35–40 минут.'},
-  pollock:{n:'Филе минтая',y:.8,state:'сырого',store:2,how:'Фольга, лимон и специи, духовка 180 °C, 20–25 минут.'}
+  buckwheat:{n:'Гречка',y:2.7,state:'сухой',store:3,water:2,how:'Закипятите и держите 15 минут на малом огне под крышкой.'},
+  chicken:{n:'Куриное филе',y:.72,state:'сырого',store:3,how:'Опустите в кипящую воду с лавровым листом и перцем, без соли. Варите 20–25 минут на слабом огне, остудите в бульоне. Можно в одной кастрюле с индейкой: курицу добавьте через 20–25 минут после индейки.'},
+  turkey:{n:'Бедро индейки',y:.72,state:'сырого',store:3,how:'Опустите в кипящую воду со специями, без соли. Без кости варите 40–50 минут, с костью около часа.'},
+  pollock:{n:'Филе минтая',y:.8,state:'сырого',store:2,how:'Для котлет. Накануне переложите филе в холодильник, котлеты лучше готовить в день еды. Рецепт — в меню на этот день.'}
 };
-const VEG=['broccoli','cauli','beans','mix'];
 const MEAL_INFO={b:['08:00','Завтрак'],s:['11:00','Перекус'],l:['14:00','Обед'],p:['17:00','Полдник'],d:['20:00','Ужин']};
-const OIL=['Масло','1 ч. л.'], WHITES=['Яичные белки','3 шт.'], EGG=['Варёное яйцо','1 шт.'];
-const m=(id,items,k,p,f,c)=>({id,items,k,p,f,c});
-const BF=m('b',[['oats',50],WHITES,['flax',10],['strawberry',100],['walnut',10]],387,21,14,35);
-const SN=m('s',[['cottage',100],['cherry',100]],153,19,2,12);
-const SKIR=m('p',[['skir',150],['apple',80]],137,16,2,15);
-const ISO=m('p',[['isolate',25],['apple',80],['seeds',5]],162,23,3,10);
+// Menu v2: foods per 100 g (as eaten; carbs without fibre), meals as [food, grams].
+const FOODS={
+ oats:{n:'Овсяные хлопья, сухие',k:370,p:12.5,f:6.5,c:60,g:'Крупы'},
+ buckwheat:{n:'Гречка готовая',k:107,p:3.6,f:1,c:19.3,g:'Крупы',ck:1},
+ lentil:{n:'Красная чечевица готовая',k:116,p:9,f:.4,c:14.2,g:'Крупы',ck:1},
+ pasta:{n:'Макароны готовые',k:150,p:5.2,f:.9,c:29,g:'Крупы',raw:2.3},
+ chicken:{n:'Куриное филе готовое',k:165,p:31,f:3.6,c:0,g:'Мясо и рыба',ck:1},
+ turkey:{n:'Бедро индейки готовое',k:196,p:27.5,f:11.3,c:0,g:'Мясо и рыба',ck:1},
+ pollock:{n:'Минтай готовый',k:96,p:21.5,f:1.2,c:0,g:'Мясо и рыба',ck:1},
+ egg:{n:'Яйцо',k:142,p:11.5,f:9.6,c:.7,g:'Молочное и яйца',unit:55},
+ white:{n:'Яичный белок',k:52,p:10.9,f:0,c:.7,g:'Молочное и яйца',unit:33},
+ cottage:{n:'Творог 2 %',k:103,p:18,f:2,c:3.3,g:'Молочное и яйца'},
+ skir:{n:'Скир 1,5 %',k:63,p:10.7,f:1.5,c:3.9,g:'Молочное и яйца'},
+ greek:{n:'Греческий йогурт 2 %',k:73,p:10,f:2,c:3.6,g:'Молочное и яйца'},
+ isolate:{n:'Изолят',k:368,p:88,f:1.2,c:2,g:'Молочное и яйца'},
+ broccoli:{n:'Брокколи',k:35,p:2.4,f:.4,c:3.7,g:'Овощи',veg:1},
+ beans:{n:'Стручковая фасоль',k:35,p:1.9,f:.2,c:5,g:'Овощи',veg:1},
+ cauli:{n:'Цветная капуста',k:23,p:1.8,f:.45,c:2,g:'Овощи',veg:1},
+ pepper:{n:'Болгарский перец',k:27,p:1,f:.3,c:4.5,g:'Овощи',veg:1},
+ tomato:{n:'Помидоры',k:18,p:.9,f:.2,c:2.7,g:'Овощи',veg:1},
+ cucumber:{n:'Огурцы',k:15,p:.7,f:.1,c:2.6,g:'Овощи',veg:1},
+ zucchini:{n:'Кабачок',k:17,p:1.2,f:.3,c:2.1,g:'Овощи',veg:1},
+ eggplant:{n:'Баклажан',k:25,p:1,f:.2,c:3,g:'Овощи',veg:1},
+ carrot:{n:'Морковь',k:35,p:.8,f:.2,c:5.2,g:'Овощи',veg:1},
+ cabbage:{n:'Белокочанная капуста',k:25,p:1.3,f:.1,c:3.3,g:'Овощи',veg:1},
+ spinach:{n:'Шпинат замороженный',k:23,p:3,f:.4,c:1.4,g:'Овощи',veg:1},
+ onion:{n:'Лук',k:40,p:1.1,f:.1,c:7.6,g:'Овощи',veg:1},
+ greens:{n:'Зелень',k:0,p:0,f:0,c:0,g:'Овощи',veg:1},
+ paste:{n:'Томатная паста',k:82,p:4.3,f:.5,c:14,g:'Другое'},
+ strawberry:{n:'Клубника',k:32,p:.7,f:.3,c:5.7,g:'Фрукты и ягоды'},
+ cherry:{n:'Вишня без косточек',k:50,p:1,f:.3,c:10.5,g:'Фрукты и ягоды'},
+ apple:{n:'Яблоко',k:52,p:.3,f:.2,c:11.4,g:'Фрукты и ягоды'},
+ mandarin:{n:'Мандарины',k:53,p:.8,f:.3,c:11.5,g:'Фрукты и ягоды'},
+ flax:{n:'Лён молотый',k:534,p:18,f:42,c:1.6,g:'Орехи, семена, масло'},
+ walnut:{n:'Грецкие орехи',k:654,p:15,f:65,c:7,g:'Орехи, семена, масло'},
+ seeds:{n:'Тыквенные семечки',k:560,p:30,f:49,c:5,g:'Орехи, семена, масло'},
+ oil:{n:'Растительное масло',k:899,p:0,f:100,c:0,g:'Орехи, семена, масло'}
+};
+const M=(id,name,items,r)=>({id,name,items,r});
+// Breakfasts: no dairy (iron tablet before breakfast).
+const B_PANCAKE=M('b','Овсяный блин с клубникой',[['oats',50],['white',99],['flax',10],['strawberry',100],['walnut',10]],'Хлопья, белки и лён перемешайте, дайте постоять 5 минут. Жарьте на сковороде с антипригарным покрытием без масла по 2–3 минуты с каждой стороны. Клубнику и лён можно взбить в смузи с 100 мл воды.');
+const B_OMELET=M('b','Омлет с перцем и овсянка',[['egg',55],['white',99],['pepper',100],['tomato',100],['greens',10],['oats',30],['strawberry',100],['walnut',10]],'Омлет: взбейте яйцо и белки, добавьте нарезанные перец, помидор и зелень. Микроволновка под крышкой 3–4 минуты. Овсянка: хлопья + 150 мл воды, микроволновка 2 минуты, сверху клубника и орехи.');
+const B_BUCK=M('b','Гречка с яйцом и салатом',[['buckwheat',130],['egg',55],['white',66],['tomato',100],['cucumber',100],['pepper',50],['greens',10],['oil',5],['walnut',10]],'Гречку разогрейте. Яйцо и 2 белка сварите вкрутую 10 минут или сделайте омлет в микроволновке. Салат: помидор, огурец, перец, зелень, 1 ч. л. масла и лимонный сок. Орехи — после еды.');
+const B_PORRIDGE=M('b','Овсянка с ягодами и белковый омлет',[['oats',50],['strawberry',120],['flax',10],['walnut',10],['white',99]],'Хлопья + 200 мл воды, микроволновка 2–3 минуты, перемешать на середине. Сверху клубника, лён и орехи. Белки взбейте с щепоткой паприки, микроволновка 1,5–2 минуты.');
+const S_CHERRY=M('s','Творог с вишней',[['cottage',100],['cherry',100]],'Вишню разморозьте с вечера. Можно взбить в блендере со 100 мл воды.');
+const S_MANDARIN=M('s','Йогурт с мандарином',[['greek',150],['mandarin',80]],'Мандарин разделите на дольки и добавьте к йогурту. Можно посыпать корицей.');
+const S_SMOOTHIE=M('s','Смузи из скира с вишней',[['skir',150],['cherry',100]],'Скир, вишню без косточек и 100 мл холодной воды взбейте в блендере.');
+const S_APPLE=M('s','Печёное яблоко с творогом',[['cottage',100],['apple',100]],'Яблоко разрежьте пополам, уберите середину, посыпьте корицей. Микроволновка 3–4 минуты. Ешьте с творогом.');
+const L_SOUP=M('l','Суп из чечевицы с курицей',[['lentil',150],['chicken',70],['carrot',50],['onion',30],['paste',15],['pepper',100],['greens',10],['oil',5]],'Лук и морковь потушите 5 минут с маслом и 2 ложками воды. Добавьте перец, томатную пасту, готовую чечевицу, курицу кусочками и 300 мл горячей воды или бульона. Варите 10 минут. Специи: куркума, паприка, тмин. Перед едой зелень и лимонный сок. Суп хранится 3 дня.');
+const L_BUCK_TURKEY=M('l','Гречка с индейкой и брокколи',[['buckwheat',130],['turkey',80],['broccoli',150],['tomato',100]],'Гречку и индейку разогрейте. Брокколи — микроволновка под крышкой 5 минут. Помидор нарежьте. Специи: чеснок, прованские травы.');
+const L_PASTA=M('l','Макароны с курицей в томатном соусе',[['pasta',100],['chicken',70],['tomato',150],['pepper',100],['greens',10],['oil',5]],'Помидоры и перец нарежьте, тушите на сковороде с маслом и чесноком 7–8 минут. Добавьте курицу кусочками и прогрейте. Смешайте с макаронами, сверху базилик или петрушка.');
+const L_CURRY=M('l','Чечевица с курицей и цветной капустой',[['lentil',150],['chicken',70],['cauli',150],['tomato',50],['oil',5]],'Цветную капусту — микроволновка 5–6 минут. На сковороде прогрейте 1 ч. л. масла с куркумой, карри без соли и чесноком. Добавьте чечевицу, курицу, капусту и помидор, тушите 5 минут под крышкой.');
+const L_FISH=M('l','Котлеты из минтая с гречкой',[['pollock',110],['white',33],['onion',20],['buckwheat',100],['cucumber',100],['tomato',100],['oil',5]],'Сырое филе минтая 140 г, белок и лук измельчите в блендере. Слепите 3 котлеты. Тушите на сковороде под крышкой с 3–4 ложками воды по 5 минут с каждой стороны или 10–12 минут на пару. Салат: огурец, помидор, 1 ч. л. масла. Если рыбы не хочется, замените на куриное филе 75 г.');
+const L_TURKEY_CABBAGE=M('l','Индейка с гречкой и тушёной капустой',[['buckwheat',120],['turkey',80],['cabbage',150],['carrot',50]],'Капусту и морковь нарежьте, тушите под крышкой с 50 мл воды и тмином 20 минут. Подавайте с гречкой и индейкой.');
+const L_CLASSIC=M('l','Чечевица с курицей, брокколи и фасолью',[['lentil',120],['chicken',80],['broccoli',100],['beans',100],['oil',5]],'Брокколи и фасоль — микроволновка под крышкой 5–7 минут. Полейте маслом с чесноком и лимонным соком, добавьте паприку.');
+const P_SKIR_APPLE=M('p','Скир с яблоком',[['skir',150],['apple',80]],'Яблоко натрите или нарежьте, добавьте корицу.');
+const P_SKIR_BERRY=M('p','Скир с клубникой',[['skir',150],['strawberry',100]],'Клубнику разморозьте с вечера. Можно взбить в смузи.');
+const P_ISO=M('p','Изолят, яблоко и семечки',[['isolate',25],['apple',100],['seeds',5]],'Изолят размешайте в 250 мл холодной воды.');
+const P_SPREAD=M('p','Творожная намазка с огурцами',[['cottage',80],['greek',20],['cucumber',200],['greens',10]],'Творог, йогурт, укроп и сушёный чеснок перемешайте вилкой. Огурцы нарежьте брусочками и макайте в намазку.');
+const D_OMELET=M('d','Омлет с кабачком и шпинатом',[['egg',55],['white',99],['zucchini',150],['spinach',50],['tomato',100],['greens',10],['oil',5]],'Кабачок натрите или нарежьте, шпинат разморозьте. Взбейте яйцо с белками, смешайте с овощами. Сковорода смазана 1 ч. л. масла, под крышкой на среднем огне 7–8 минут, или микроволновка 4–5 минут. Помидор подайте отдельно.');
+const D_SALAD=M('d','Тёплый салат с курицей',[['chicken',80],['cucumber',100],['tomato',100],['pepper',100],['greens',10],['oil',5]],'Курицу прогрейте на сухой сковороде 2–3 минуты с паприкой. Овощи нарежьте крупно, заправьте маслом, лимонным соком и сушёным чесноком.');
+const D_TURKEY_ZUC=M('d','Индейка, тушённая с кабачком',[['turkey',70],['zucchini',200],['tomato',100],['onion',30],['oil',5]],'Лук, кабачок и помидор нарежьте, тушите на сковороде под крышкой с 1 ч. л. масла и 3 ложками воды 10 минут. Добавьте индейку кусочками, прованские травы и прогрейте 3 минуты.');
+const D_RAGOUT=M('d','Рагу из баклажана с курицей',[['chicken',70],['eggplant',150],['pepper',100],['tomato',100],['oil',5]],'Баклажан, перец и помидор нарежьте кубиками, тушите под крышкой с 1 ч. л. масла и 3 ложками воды 12–15 минут. Добавьте курицу, чеснок и зелень, прогрейте.');
+const D_SYRNIKI=M('d','Сырники с йогуртом и клубникой',[['cottage',130],['egg',55],['oats',15],['greek',30],['strawberry',50]],'Хлопья измельчите в блендере. Смешайте с творогом и яйцом, слепите 4 сырника. Жарьте на сковороде с антипригарным покрытием без масла под крышкой по 3–4 минуты с каждой стороны на среднем огне. Подавайте с йогуртом и клубникой.');
+const D_CASSEROLE=M('d','Творожная запеканка с яблоком',[['cottage',120],['egg',55],['oats',10],['apple',50],['cucumber',100]],'Творог, яйцо, измельчённые хлопья и тёртое яблоко перемешайте, добавьте корицу и ваниль. Выложите в миску, микроволновка 4–5 минут на полной мощности, дайте постоять 2 минуты. Огурцы — отдельно.');
+const D_RAGOUT_TURKEY=M('d','Овощное рагу с индейкой',[['turkey',60],['eggplant',100],['pepper',100],['tomato',100],['beans',100]],'Баклажан, перец и помидор нарежьте, тушите под крышкой с 3 ложками воды 12 минут, фасоль добавьте в конце. Затем индейку кусочками, зелень и чеснок, прогрейте 3 минуты.');
 const DAYS=[
- [BF,SN,m('l',[['lentil',120],['turkey',80],['broccoli',200],OIL],411,38,15,24),SKIR,m('d',[['pollock',100],['cauli',200],['beans',100],OIL],222,27,7,8)],
- [BF,SN,m('l',[['buckwheat',120],['chicken',80],['mix',200],OIL],381,33,9,32),ISO,m('d',[['pollock',100],['broccoli',150],['beans',100],OIL],228,27,7,11)],
- [BF,SN,m('l',[['lentil',120],['chicken',80],['broccoli',200],OIL],386,41,9,24),SKIR,m('d',[['cottage',100],EGG,['beans',140],OIL],278,28,14,10)],
- [BF,SN,m('l',[['buckwheat',140],['turkey',80],['broccoli',200],OIL],422,32,16,34),m('p',[['greek',150],['seeds',5]],138,17,5,5),m('d',[['pollock',100],['mix',210],OIL],220,25,7,10)],
- [BF,SN,m('l',[['lentil',120],['chicken',80],['beans',200],OIL],386,40,9,27),m('p',[['skir',150],['apple',80],['seeds',5]],165,17,4,16),m('d',[['pollock',100],['cauli',200],['broccoli',100],OIL],222,28,7,8)],
- [BF,SN,m('l',[['lentil',120],['turkey',80],['broccoli',100],['beans',100],OIL],411,36,15,26),ISO,m('d',[['pollock',100],['mix',200],OIL],216,25,7,9)],
- [BF,SN,m('l',[['lentil',120],['chicken',80],['broccoli',200],OIL],386,41,9,24),SKIR,m('d',[['cottage',100],EGG,['cauli',130],OIL],263,27,14,7)]
+ [B_PANCAKE,S_CHERRY,L_SOUP,P_SKIR_APPLE,D_OMELET],
+ [B_OMELET,S_MANDARIN,L_BUCK_TURKEY,P_ISO,D_SALAD],
+ [B_BUCK,S_APPLE,L_PASTA,P_SKIR_BERRY,D_TURKEY_ZUC],
+ [B_PORRIDGE,S_SMOOTHIE,L_CURRY,P_SPREAD,D_RAGOUT],
+ [B_PANCAKE,S_MANDARIN,L_FISH,P_ISO,D_SYRNIKI],
+ [B_OMELET,S_CHERRY,L_TURKEY_CABBAGE,P_SKIR_APPLE,D_CASSEROLE],
+ [B_BUCK,S_APPLE,L_CLASSIC,P_SKIR_BERRY,D_RAGOUT_TURKEY]
 ];
-const SHOP=[
- ['Мясо и рыба',[['Куриное филе','500 г'],['Бедро индейки','350 г'],['Филе минтая','700 г']]],
- ['Молочное и яйца',[['Творог 2 %','900 г'],['Скир 1,5 %','600 г'],['Греческий йогурт 2 %','150 г'],['Яйца','25 шт.']]],
- ['Крупы',[['Овсяные хлопья','350 г'],['Красная чечевица','250 г'],['Гречка','100 г']]],
- ['Замороженные овощи',[['Брокколи','1,2 кг'],['Стручковая фасоль','700 г'],['Овощная смесь без картофеля и риса','700 г'],['Цветная капуста','600 г']]],
- ['Фрукты и ягоды',[['Клубника замороженная','700 г'],['Вишня замороженная','700 г'],['Яблоки','500 г'],['Лимон','1 шт.']]],
- ['Орехи, семена, масло',[['Грецкие орехи','70 г'],['Льняное семя','70 г'],['Тыквенные семечки','20 г'],['Рапсовое или оливковое масло','70 мл']]]
-];
-const dayTotals=d=>DAYS[d].reduce((a,x)=>({k:a.k+x.k,p:a.p+x.p,f:a.f+x.f,c:a.c+x.c}),{k:0,p:0,f:0,c:0});
+const macro=items=>items.reduce((a,[k,g])=>{const f=FOODS[k];return{k:a.k+f.k*g/100,p:a.p+f.p*g/100,f:a.f+f.f*g/100,c:a.c+f.c*g/100}},{k:0,p:0,f:0,c:0});
+const mealM=m=>{const x=macro(m.items);return{k:Math.round(x.k),p:Math.round(x.p),f:Math.round(x.f),c:Math.round(x.c)}};
+const dayTotals=d=>DAYS[d].map(mealM).reduce((a,x)=>({k:a.k+x.k,p:a.p+x.p,f:a.f+x.f,c:a.c+x.c}),{k:0,p:0,f:0,c:0});
 </script>
 
 <script>
@@ -168,7 +221,8 @@ const idx=d=>(d.getDay()+6)%7;
 const nextDow=(from,t)=>addDays(from,(t-idx(from)+7)%7);
 const human=d=>d.getDate()+' '+MONTHS[d.getMonth()];
 const fmt=n=>String(n).replace('.',',');
-const itemLabel=it=>Array.isArray(it)&&typeof it[1]==='number'?[NAMES[it[0]],it[1]+' г']:it;
+const itemLabel=([k,g])=>{const f=FOODS[k];if(k==='oil')return[f.n,fmt(g/5)+' ч. л.'];if(k==='greens')return[f.n,'по вкусу'];if(f.unit){const n=Math.round(g/f.unit);return[k==='white'?'Яичные белки':f.n,n+' шт.']}return[f.n,g+' г']};
+const thaw=b=>{const a=[];if(b.strawberry)a.push('клубнику '+b.strawberry+' г');if(b.cherry)a.push('вишню '+b.cherry+' г');return a.length?'<p class="how">Вечером переложите в холодильник '+a.join(' и ')+'.</p>':''};
 
 let tab=['today','cook','shop','week','log'].includes(location.hash.slice(1))?location.hash.slice(1):'today';
 let viewDay=idx(today());
@@ -198,7 +252,7 @@ function planCooking(from,days){
         const k=it[0];
         if(CK[k]){(cooked[k]=cooked[k]||{total:0,parts:[],over:[]});cooked[k].total+=it[1];cooked[k].parts.push({d:o.d,meal:meal.id,g:it[1]});
           const gap=Math.round((o.date-from)/864e5);if(gap>CK[k].store)cooked[k].over.push(o.d)}
-        if(VEG.includes(k))v[k]=(v[k]||0)+it[1];
+        if(FOODS[k].veg&&k!=='greens')v[k]=(v[k]||0)+it[1];
         if(k in berries)berries[k]+=it[1];
       }
     }
@@ -256,14 +310,15 @@ function syncLabel(){
 }
 
 /* ---------- Views ---------- */
-const eatenFor=(date,d)=>{const m=state.meals[date]||{};return DAYS[d].filter(x=>m[x.id]).reduce((a,x)=>({k:a.k+x.k,p:a.p+x.p,f:a.f+x.f,c:a.c+x.c}),{k:0,p:0,f:0,c:0})};
+const eatenFor=(date,d)=>{const m=state.meals[date]||{};return DAYS[d].filter(x=>m[x.id]).map(mealM).reduce((a,x)=>({k:a.k+x.k,p:a.p+x.p,f:a.f+x.f,c:a.c+x.c}),{k:0,p:0,f:0,c:0})};
 function mealCard(x,date){
-  const done=!!(state.meals[date]||{})[x.id];const [t,n]=MEAL_INFO[x.id];
+  const done=!!(state.meals[date]||{})[x.id];const [t,n]=MEAL_INFO[x.id];const mm=mealM(x);
   return `<section class="card meal ${done?'done':''}">
-    <div class="meal-top"><div><div class="time">${t}</div><h2>${n}</h2></div>
+    <div class="meal-top"><div><div class="time">${t} · ${n}</div><h2>${x.name}</h2></div>
     <button class="tick" role="checkbox" aria-checked="${done}" aria-label="${n}: съедено" data-act="meal" data-id="${x.id}">✓</button></div>
     <ul class="items">${x.items.map(i=>{const [a,b]=itemLabel(i);return `<li><span>${a}</span><span>${b}</span></li>`}).join('')}</ul>
-    <div class="meta">${x.k} ккал · Б ${x.p} · Ж ${x.f} · У ${x.c}</div></section>`;
+    <details class="recipe"><summary>Как готовить</summary><p>${x.r}</p></details>
+    <div class="meta">${mm.k} ккал · Б ${mm.p} · Ж ${mm.f} · У ${mm.c}</div></section>`;
 }
 function viewToday(){
   const t=today(),mon=addDays(t,-idx(t)),date=addDays(mon,viewDay),ds=iso(date),isToday=ds===iso(t);
@@ -280,11 +335,11 @@ function viewToday(){
   if(isToday){
     const tmr=addDays(t,1),td=idx(tmr),plan=planCooking(tmr,[td]);
     const cookItems=Object.keys(plan.cooked).map(k=>`<li><span>${CK[k].n}, готовое</span><span>${plan.cooked[k].total} г</span></li>`).join('');
-    const vegItems=plan.veg[0]?Object.keys(plan.veg[0].v).map(k=>`<li><span>${NAMES[k]}</span><span>${plan.veg[0].v[k]} г</span></li>`).join(''):'';
+    const vegItems=plan.veg[0]?Object.keys(plan.veg[0].v).map(k=>`<li><span>${FOODS[k].n}</span><span>${plan.veg[0].v[k]} г</span></li>`).join(''):'';
     const cookDay=(idx(t)===6||idx(t)===2)?`<div class="note">Сегодня день готовки: ${idx(t)===6?'на воскресенье, понедельник, вторник и среду':'на четверг, пятницу и субботу'}.</div>`:'';
     tomorrowCard=`<section class="card"><div class="row"><h2>На завтра, ${DOW_ACC[td]}</h2><button class="chip" data-act="cookTomorrow">Как готовить</button></div>
       ${cookDay}
-      <p class="how">Вечером переложите в холодильник клубнику ${plan.berries.strawberry} г и вишню ${plan.berries.cherry} г.</p>
+      ${thaw(plan.berries)}
       <ul class="items">${cookItems}${vegItems}</ul></section>`;
   }
   return `${storageOK?'':'<div class="note">Этот браузер не сохраняет отметки. Меню и расчёты работают. Чтобы отметки сохранялись, откройте файл в другом браузере.</div>'}<header class="head"><h1>${isToday?'Сегодня':'Меню на день'}</h1><p class="sub">${DOW_FULL[viewDay]}, ${human(date)} · день ${viewDay+1} меню</p></header>
@@ -312,36 +367,54 @@ function viewCook(){
       <button class="tick" role="checkbox" aria-checked="${done}" aria-label="${CK[k].n}: приготовлено" data-act="cooked" data-k="${key+k}">✓</button></div>
       <p class="how">${CK[k].how}${waterLine}</p><div class="portions">${parts}</div>${over}</section>`;
   }).join('');
-  const veg=plan.veg.map(o=>{const list=Object.keys(o.v).map(k=>`${NAMES[k].replace(' готовая','')} ${o.v[k]} г`).join(', ');return `<li><span>${DOW[o.d]}: ${list}</span></li>`}).join('');
+  const veg=plan.veg.map(o=>{const list=Object.keys(o.v).map(k=>`${FOODS[k].n} ${o.v[k]} г`).join(', ');return `<li><span>${DOW[o.d]}: ${list}</span></li>`}).join('');
   const whenTxt=cookSel.preset==='sun'||cookSel.preset==='wed'?`Готовите в ${DOW_ACC[idx(from)]}, ${human(from)}.`:(cookSel.preset==='tomorrow'?'Готовите сегодня вечером или завтра утром.':'Готовите сегодня. Сроки хранения считаю от сегодняшнего дня.');
   const empty=!days.length?`<section class="card"><p>Выберите хотя бы один день, и я покажу, сколько готовить.</p></section>`:'';
   return `<header class="head"><h1>Готовка</h1><p class="sub">Сколько взвесить до варки и как разложить по порциям</p></header>
    <section class="card"><div class="chips">${presetChip('tomorrow','На завтра')}${presetChip('sun','Вс: на Вс–Ср')}${presetChip('wed','Ср: на Чт–Сб')}</div>
      <div class="chips">${dayChips}</div><p class="how">${whenTxt}</p></section>
    ${empty}${cards}
-   ${days.length?`<section class="card"><h2>Овощи готовьте в день еды</h2><p class="how">В миске с крышкой, 2–3 ложки воды, микроволновка 5–7 минут. Вес указан для готовых овощей.</p><ul class="items">${veg}</ul></section>
-   <section class="card"><h2>С вечера разморозить</h2><ul class="items"><li><span>Клубника на эти дни</span><span>${plan.berries.strawberry} г</span></li><li><span>Вишня на эти дни</span><span>${plan.berries.cherry} г</span></li></ul><p class="how">Каждый вечер доставайте 100 г клубники и 100 г вишни на следующий день.</p></section>
-   <section class="card"><h2>Овсяный блин утром</h2><p class="how">50 г хлопьев, 3 белка и 10 г молотого льна перемешайте и пожарьте на сковороде с антипригарным покрытием без масла.</p></section>`:''}`;
+   ${days.length?`<section class="card"><h2>Овощи на эти дни</h2><p class="how">Свежие овощи режьте и готовьте в день еды. Как готовить — в рецепте блюда.</p><ul class="items">${veg}</ul></section>
+   ${thaw(plan.berries)?`<section class="card"><h2>Разморозить ягоды</h2>${thaw(plan.berries)}<p class="how">Каждый вечер доставайте ягоды на следующий день.</p></section>`:''}`:''}`;
+}
+function shopList(){
+  const sum={};DAYS.forEach(d=>d.forEach(m=>m.items.forEach(([k,g])=>{sum[k]=(sum[k]||0)+g})));
+  const r=g=>g>=100?Math.ceil(g*1.1/50)*50:Math.ceil(g*1.1/10)*10;
+  const w=g=>g>=1000?fmt(Math.round(g/100)/10)+' кг':g+' г';
+  const groups={};const add=(grp,name,amt)=>{(groups[grp]=groups[grp]||[]).push([name,amt])};
+  for(const k of Object.keys(FOODS)){
+    if(!sum[k]||k==='egg'||k==='white'||k==='greens')continue;const f=FOODS[k];
+    let name=f.n.replace(/ готов(ое|ая|ые|ый)$/,''),g=sum[k];
+    if(CK[k]){g=g/CK[k].y;name=CK[k].n}else if(f.raw)g=g/f.raw;
+    if(k==='oil'){add(f.g,'Растительное масло',Math.ceil(g/0.92/10)*10+' мл');continue}
+    if(k==='isolate'){add(f.g,f.n,Math.round(g)+' г');continue}
+    add(f.g,name,w(r(g)));
+  }
+  add('Молочное и яйца','Яйца',Math.ceil((sum.egg||0)/55+(sum.white||0)/33)+' шт.');
+  add('Овощи','Зелень: укроп, петрушка','2–3 пучка');
+  add('Другое','Лимон','1–2 шт.');
+  add('Другое','Специи без соли: паприка, куркума, сушёный чеснок, прованские травы, корица','');
+  return ['Мясо и рыба','Молочное и яйца','Крупы','Овощи','Фрукты и ягоды','Орехи, семена, масло','Другое'].filter(g=>groups[g]).map(g=>[g,groups[g]]);
 }
 function viewShop(){
-  const all=SHOP.flatMap(g=>g[1]);const n=all.filter(i=>state.shop[i[0]]).length;
+  const SHOP=shopList();const all=SHOP.flatMap(g=>g[1]);const n=all.filter(i=>state.shop[i[0]]).length;
   const groups=SHOP.map(([g,items])=>`<section class="card"><h2>${g}</h2><div>${items.map(([a,b])=>{const ok=!!state.shop[a];return `<button class="shop-item ${ok?'ok':''}" role="checkbox" aria-checked="${ok}" data-act="shop" data-k="${a}"><span class="box">✓</span><span>${a}</span><span class="amt">${b}</span></button>`}).join('')}</div></section>`).join('');
   const reset=confirmShop?`<div class="chips"><button class="btn small" data-act="shopClear">Снять все отметки</button><button class="btn small ghost" data-act="shopCancel">Отмена</button></div>`:`<button class="btn small ghost" data-act="shopAsk">Начать новый список</button>`;
   return `<header class="head"><h1>Покупки на неделю</h1><p class="sub num">Куплено ${n} из ${all.length}. Вес указан для сырых продуктов, с небольшим запасом.</p></header>
-   ${groups}<p class="sub">Изолят: на неделю нужно 50 г.</p><div>${reset}</div>`;
+   ${groups}<div>${reset}</div>`;
 }
 function viewWeek(){
   const rows=DAYS.map((_,i)=>{const t=dayTotals(i),sum=t.p*4+t.f*9+t.c*4,p=Math.round(t.p*400/sum),c=Math.round(t.c*400/sum),f=100-p-c;return `<tr><td>${DOW[i]}</td><td>${t.k}</td><td>${t.p}</td><td>${t.f}</td><td>${t.c}</td><td>${p}/${f}/${c}</td></tr>`}).join('');
   const avg=DAYS.reduce((a,_,i)=>{const t=dayTotals(i);return{k:a.k+t.k,p:a.p+t.p,f:a.f+t.f,c:a.c+t.c}},{k:0,p:0,f:0,c:0});
   const A={k:Math.round(avg.k/7),p:Math.round(avg.p/7),f:Math.round(avg.f/7),c:Math.round(avg.c/7)};
   const sum=A.p*4+A.f*9+A.c*4,ap=Math.round(A.p*400/sum),ac=Math.round(A.c*400/sum),af=100-ap-ac;
-  const cards=DAYS.map((d,i)=>{const t=dayTotals(i);return `<details ${i===idx(today())?'open':''}><summary>${DOW_FULL[i][0].toUpperCase()+DOW_FULL[i].slice(1)} · <span class="num">${t.k} ккал</span></summary><div class="dbody">${d.map(x=>`<div class="dmeal"><b>${MEAL_INFO[x.id][1]}</b><span class="how">${x.items.map(it=>{const[a,b]=itemLabel(it);return a+' '+b}).join(' · ')}</span></div>`).join('')}</div></details>`}).join('');
+  const cards=DAYS.map((d,i)=>{const t=dayTotals(i);return `<details ${i===idx(today())?'open':''}><summary>${DOW_FULL[i][0].toUpperCase()+DOW_FULL[i].slice(1)} · <span class="num">${t.k} ккал</span></summary><div class="dbody">${d.map(x=>`<div class="dmeal"><b>${MEAL_INFO[x.id][1]}: ${x.name}</b><span class="how">${x.items.map(it=>{const[a,b]=itemLabel(it);return a+' '+b}).join(' · ')} · ${mealM(x).k} ккал</span></div>`).join('')}</div></details>`}).join('');
   return `<header class="head"><h1>Вся неделя</h1><p class="sub">Понедельник — день 1. Дни можно менять местами.</p></header>
    <section class="card"><div class="table-wrap"><table><thead><tr><th>День</th><th>Ккал</th><th>Б, г</th><th>Ж, г</th><th>У, г</th><th>Б/Ж/У, %</th></tr></thead><tbody>${rows}<tr><td><b>Среднее</b></td><td><b>${A.k}</b></td><td><b>${A.p}</b></td><td><b>${A.f}</b></td><td><b>${A.c}</b></td><td><b>${ap}/${af}/${ac}</b></td></tr></tbody></table></div>
     <p class="how">Цифры примерные, погрешность 5–10 %. Углеводы указаны без клетчатки, а клетчатки около 30–35 г в день. Увеличивайте её постепенно, за 1–2 недели.</p></section>
    ${cards}
-   <section class="card"><h2>Замены</h2><ul class="items"><li><span>Куриное филе 80 г</span><span>индейка 65 г</span></li><li><span>Гречка 140 г</span><span>чечевица 130 г</span></li><li><span>Скир 150 г</span><span>йогурт 130 г</span></li><li><span>Скир 150 г</span><span>творог 95 г</span></li></ul>
-    <p class="how">Овощи взаимозаменяемы 1:1. Изолят можно поставить вместо скира в любой день. Если от чечевицы вздувает живот, замените её в дне 7 на гречку 140 г.</p></section>`;
+   <section class="card"><h2>Замены</h2><ul class="items"><li><span>Куриное филе 80 г</span><span>индейка 65 г</span></li><li><span>Гречка 140 г</span><span>чечевица 130 г</span></li><li><span>Скир 150 г</span><span>йогурт 130 г</span></li><li><span>Скир 150 г</span><span>творог 95 г</span></li><li><span>Минтай в котлетах 110 г</span><span>курица 75 г</span></li></ul>
+    <p class="how">Овощи меняйте между собой 1:1 по весу, кроме картофеля, кукурузы и горошка. Морковь и свёклу — до 150 г за приём. Капусту лучше не есть на ужин. Клубнику можно заменить чёрной смородиной 50 г, киви или мандарином. Завтраки и ужины можно менять местами между днями.</p></section>`;
 }
 function bpAlert(s,d){return (s>=180||d>=120)}
 function viewLog(){
